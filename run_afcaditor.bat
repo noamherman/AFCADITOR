@@ -1,16 +1,23 @@
 @echo off
-title AFCADITOR - MSFS 2024 Direct BGL AFCAD & AI Traffic Editor
+setlocal
 cd /d "%~dp0"
+title AFCADITOR - MSFS 2024 Direct BGL AFCAD & AI Traffic Editor
 
-if exist "dist\AFCADITOR\AFCADITOR.exe" (
-    echo Launching AFCADITOR Executable...
-    start "" "dist\AFCADITOR\AFCADITOR.exe"
+if exist "%~dp0AFCADITOR.exe" (
+    echo Starting AFCADITOR...
+    start "" "%~dp0AFCADITOR.exe"
     exit /b 0
 )
 
-if exist "dist\AFCADITOR-Standalone.exe" (
-    echo Launching AFCADITOR Standalone...
-    start "" "dist\AFCADITOR-Standalone.exe"
+if exist "%~dp0dist\AFCADITOR\AFCADITOR.exe" (
+    echo Starting AFCADITOR...
+    start /d "%~dp0dist\AFCADITOR" "" "AFCADITOR.exe"
+    exit /b 0
+)
+
+if exist "%~dp0dist\AFCADITOR-Standalone.exe" (
+    echo Starting AFCADITOR...
+    start "" "%~dp0dist\AFCADITOR-Standalone.exe"
     exit /b 0
 )
 
