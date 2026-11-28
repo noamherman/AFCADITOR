@@ -8,13 +8,13 @@ Unlike XML decompilers that strip out custom 3D scenery objects, projected meshe
 
 ---
 
-## 📦 Downloads & Releases
+## 📦 Downloads & Official Releases
 
-Pre-compiled Windows executable packages are available directly in this repository:
+Pre-compiled Windows executables are published on the official [**GitHub Releases v1.0.0**](https://github.com/noamherman/AFCADITOR/releases/tag/v1.0.0) page:
 
-* **[Download AFCADITOR v1.0 Package (.zip)](dist/AFCADITOR_v1.0_Win64.zip)**  
-  *Recommended.* Complete release package with fast startup and bundled assets. Just extract and run `AFCADITOR.exe`.
-* **[Download AFCADITOR Standalone (.exe)](dist/AFCADITOR-Standalone.exe)**  
+* 📦 [**Download AFCADITOR v1.0 Release Package (.zip)**](https://github.com/noamherman/AFCADITOR/releases/download/v1.0.0/AFCADITOR_v1.0_Win64.zip)  
+  *Recommended.* Complete pre-compiled application package with instant launch, assets, and sample sceneries. Extract and run `AFCADITOR.exe`.
+* 🚀 [**Download AFCADITOR Standalone (.exe)**](https://github.com/noamherman/AFCADITOR/releases/download/v1.0.0/AFCADITOR-Standalone.exe)  
   Single portable executable you can run from any folder or USB drive with zero installation.
 
 ---
