@@ -1,21 +1,21 @@
-# Byte-compiled / optimized / DLL files
+# Source code files (excluded from GitHub repository)
+*.py
+static/
+sample_airports/
+build/
+*.spec
+*.bat
+app_icon.ico
+
+# PyInstaller folder internals (zip and standalone exe are tracked)
+dist/AFCADITOR/
+
+# Local cache & temporary files
 __pycache__/
 *.py[cod]
 *$py.class
-
-# PyInstaller build & binary outputs
-build/
-dist/
-*.spec
-*.exe
-
-# Backups and temporary files
 *.afcaditor.bak
 *.log
-test_*.png
-test1.png
-screen_test.png
-
-# User-specific runtime settings
 settings.json
 afcaditor_settings.json
+AFCADITOR.exe
