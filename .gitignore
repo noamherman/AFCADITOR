@@ -1,0 +1,20 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller build & binary outputs
+build/
+dist/
+*.spec
+
+# Backups and temporary files
+*.afcaditor.bak
+*.log
+test_*.png
+test1.png
+screen_test.png
+
+# User-specific runtime settings
+settings.json
+afcaditor_settings.json

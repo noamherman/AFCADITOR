@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AFCADITOR — MSFS 2024 Direct BGL AFCAD & AI Traffic Editor</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Top Command Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">AFCAD</div>
+      <div>
+        <div class="brand-title">AFCADITOR <span class="version-pill">MSFS 2024 BGL ENGINE</span></div>
+        <div class="brand-subtitle">Direct Binary AFCAD &amp; AI Traffic Property Editor</div>
+      </div>
+    </div>
+
+    <div class="active-airport-bar" id="activeAirportBar">
+      <div class="ap-pill-icao" id="topIcao">----</div>
+      <div class="ap-pill-meta">
+        <div class="ap-pill-name" id="topName">Select a modded airport BGL from the left panel</div>
+        <div class="ap-pill-file" id="topFile">No file loaded</div>
+      </div>
+      <div class="ap-pill-badges" id="topBadges"></div>
+    </div>
+
+    <div class="top-actions">
+      <div class="unsaved-indicator hidden" id="unsavedBadge">
+        <span class="pulse-dot"></span>
+        <span id="unsavedCountText">0 pending edits</span>
+      </div>
+      <button class="btn btn-secondary" id="btnRestoreBackup" disabled title="Restore original unmodified .bgl from .afcaditor.bak">
+        Restore .BAK
+      </button>
+      <button class="btn btn-warning" id="btnDiscardEdits" disabled title="Revert unsaved edits in memory">
+        Revert
+      </button>
+      <button class="btn btn-primary" id="btnSaveBgl" disabled title="Patch BGL binary directly (creates .afcaditor.bak backup)">
+        Patch &amp; Save BGL
+      </button>
+      <button class="btn btn-secondary btn-icon" id="btnOpenSettings" title="Legal Terms, Disclaimer & Community Folder Settings">
+        ⚙ Settings &amp; Terms
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <div class="workspace">
+    <!-- Left Sidebar: Community Scanner & BGL Picker -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span>MSFS 2024 SCENERY SCANNER</span>
+        </div>
+        <div class="folder-controls">
+          <select id="communityFolderSelect" class="input-select" title="Detected MSFS 2024 Community Folders"></select>
+          <div class="input-row">
+            <input type="text" id="customFolderInput" class="input-text" placeholder="Or paste folder / .bgl path..." />
+            <button class="btn btn-sm btn-accent" id="btnScanFolder">Scan</button>
+          </div>
+          <div class="input-row">
+            <input type="text" id="directBglInput" class="input-text" placeholder="Direct .bgl path to open..." />
+            <button class="btn btn-sm btn-secondary" id="btnOpenDirectBgl">Open</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section sidebar-list-container">
+        <div class="list-filter-bar">
+          <input type="text" id="airportSearchInput" class="input-text" placeholder="Filter by ICAO, airport name, package..." />
+          <span class="count-badge" id="scannedCountBadge">0</span>
+        </div>
+        <div class="airport-list" id="airportList">
+          <div class="empty-state">Scanning Community folder for modded Airport BGLs...</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center & Bottom Split: 2D Interactive Airport Map + Bottom Inspector Dock -->
+    <main class="center-column">
+      <!-- Interactive 2D Airport Canvas -->
+      <section class="map-section">
+        <div class="map-toolbar">
+          <div class="toolbar-group">
+            <span class="toolbar-label">Layers:</span>
+            <label class="layer-toggle"><input type="checkbox" id="chkLayerAprons" checked /> Aprons</label>
+            <label class="layer-toggle"><input type="checkbox" id="chkLayerRunways" checked /> Runways</label>
+            <label class="layer-toggle"><input type="checkbox" id="chkLayerTaxi" checked /> Taxi Paths</label>
+            <label class="layer-toggle"><input type="checkbox" id="chkLayerHoldShorts" checked /> Hold-Shorts</label>
+            <label class="layer-toggle"><input type="checkbox" id="chkLayerParking" checked /> Parking Radii</label>
+            <label class="layer-toggle"><input type="checkbox" id="chkLayerLabels" checked /> Gate Labels</label>
+            <label class="layer-toggle"><input type="checkbox" id="chkLayerAirlines" checked /> Airlines</label>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn btn-xs btn-secondary" id="btnFitMap" title="Reset zoom to fit entire airport">Fit Airport</button>
+            <button class="btn btn-xs btn-secondary" id="btnBoxSelectMode" title="Toggle Shift+Drag Box Selection for bulk gate editing">Box Select</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="airportCanvas"></canvas>
+
+          <!-- Floating Map Legend & Cursor Coordinates -->
+          <div class="map-overlay-legend">
+            <div class="legend-item"><span class="swatch swatch-heavy"></span> Heavy Gate (≥34m)</div>
+            <div class="legend-item"><span class="swatch swatch-medium"></span> Medium Gate (23–33m)</div>
+            <div class="legend-item"><span class="swatch swatch-small"></span> Small Gate (&lt;23m)</div>
+            <div class="legend-item"><span class="swatch swatch-cargo"></span> Cargo Ramp</div>
+            <div class="legend-item"><span class="swatch swatch-ga"></span> GA / Military</div>
+            <div class="legend-item"><span class="swatch swatch-holdshort"></span> Hold-Short Node</div>
+            <div class="legend-item"><span class="swatch swatch-orphan"></span> Issue / Orphaned</div>
+          </div>
+
+          <div class="map-overlay-coords" id="mapCoordsReadout">
+            Lat: --.------ | Lon: --.------ | Zoom: 1.0x
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Dock: Bulk Table Editor & Tabs -->
+      <section class="dock-section">
+        <div class="dock-tabs">
+          <button class="dock-tab active" data-tab="tabParkings">
+            Parking &amp; Gates <span class="tab-badge" id="badgeParkings">0</span>
+          </button>
+          <button class="dock-tab" data-tab="tabRunways">
+            Runways (AI Ops) <span class="tab-badge" id="badgeRunways">0</span>
+          </button>
+          <button class="dock-tab" data-tab="tabComms">
+            ATC Comms / Freqs <span class="tab-badge" id="badgeComms">0</span>
+          </button>
+          <button class="dock-tab" data-tab="tabDoctor">
+            AI Doctor &amp; One-Click Fixes <span class="tab-badge badge-alert" id="badgeDoctor">0</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: Parkings & Bulk Toolbar -->
+        <div class="dock-pane active" id="tabParkings">
+          <div class="bulk-toolbar">
+            <div class="bulk-filter-group">
+              <input type="text" id="parkingFilterInput" class="input-text input-sm" placeholder="Filter gate (e.g. Gate C, ELY, HEAVY)..." />
+              <select id="parkingTypeFilter" class="input-select input-sm">
+                <option value="ALL">All Types</option>
+                <option value="GATE">All Commercial Gates</option>
+                <option value="CARGO">Cargo Stands</option>
+                <option value="RAMP">GA / Ramps</option>
+                <option value="ISSUES">Has AI Issue</option>
+              </select>
+              <button class="btn btn-xs btn-secondary" id="btnSelectVisibleParkings">Select Filtered</button>
+              <button class="btn btn-xs btn-secondary" id="btnClearParkingSelection">Clear (<span id="selectedParkingCount">0</span>)</button>
+            </div>
+
+            <div class="bulk-action-group">
+              <span class="toolbar-label">Bulk Apply to Selected:</span>
+              <input type="text" id="bulkAirlinesInput" class="input-text input-sm" placeholder="Airlines (e.g. ELY, AAL, BAW)" style="width:165px;" />
+              <button class="btn btn-xs btn-accent" id="btnBulkSetAirlines" title="Replace airlines on selected stands">Set Airlines</button>
+              <button class="btn btn-xs btn-secondary" id="btnBulkAppendAirlines" title="Add airlines to selected stands">+Add</button>
+
+              <input type="number" id="bulkRadiusInput" class="input-text input-sm" placeholder="Radius (m)" step="0.5" min="5" max="80" style="width:85px;" />
+              <button class="btn btn-xs btn-accent" id="btnBulkSetRadius">Set Radius</button>
+
+              <select id="bulkTypeSelect" class="input-select input-sm" style="width:125px;"></select>
+              <button class="btn btn-xs btn-secondary" id="btnBulkSetType">Set Type</button>
+
+              <select id="bulkPushbackSelect" class="input-select input-sm" style="width:85px;">
+                <option value="BOTH">BOTH</option>
+                <option value="LEFT">LEFT</option>
+                <option value="RIGHT">RIGHT</option>
+                <option value="NONE">NONE</option>
+              </select>
+              <button class="btn btn-xs btn-secondary" id="btnBulkSetPushback">Set Pushback</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table" id="parkingsTable">
+              <thead>
+                <tr>
+                  <th style="width:32px;"><input type="checkbox" id="chkAllParkings" /></th>
+                  <th>Stand / Gate</th>
+                  <th>Prefix</th>
+                  <th>#</th>
+                  <th>Suffix</th>
+                  <th>Parking Type</th>
+                  <th>Radius (m)</th>
+                  <th>Wingspan Fit</th>
+                  <th>Hdg (°)</th>
+                  <th>Pushback</th>
+                  <th>Airline Codes (ICAO 3-Letter, comma-separated)</th>
+                  <th>Links</th>
+                </tr>
+              </thead>
+              <tbody id="parkingsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: Runways AI Operations -->
+        <div class="dock-pane" id="tabRunways">
+          <div class="pane-toolbar">
+            <span class="pane-hint">
+              Toggle Primary &amp; Secondary Takeoff/Landing clearances to control which runways MSFS 2024 AI traffic and ATC use for arrivals and departures.
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="runwaysTable">
+              <thead>
+                <tr>
+                  <th>Runway</th>
+                  <th>Surface</th>
+                  <th>Dimensions</th>
+                  <th>Heading</th>
+                  <th>ILS (Pri / Sec)</th>
+                  <th>Primary End</th>
+                  <th>Pri Takeoff</th>
+                  <th>Pri Landing</th>
+                  <th>Pri Pattern</th>
+                  <th>Secondary End</th>
+                  <th>Sec Takeoff</th>
+                  <th>Sec Landing</th>
+                  <th>Sec Pattern</th>
+                  <th>Pattern Alt (m)</th>
+                  <th>Closed X Mark</th>
+                </tr>
+              </thead>
+              <tbody id="runwaysTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: ATC Comms & Frequencies -->
+        <div class="dock-pane" id="tabComms">
+          <div class="pane-toolbar">
+            <span class="pane-hint">
+              Edit ATC communication frequencies (Ground, Tower, Clearance, ATIS, Approach, Departure) directly inside the Airport BGL.
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="commsTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Comm Type</th>
+                  <th>Frequency (MHz)</th>
+                  <th>Callsign / Station Name</th>
+                  <th>Binary Offset</th>
+                </tr>
+              </thead>
+              <tbody id="commsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 4: AI Doctor & One-Click Automated Repairs -->
+        <div class="dock-pane" id="tabDoctor">
+          <div class="doctor-header-bar">
+            <div class="health-score-box">
+              <div class="health-score-label">AI TRAFFIC HEALTH</div>
+              <div class="health-score-value" id="doctorHealthScore">--</div>
+            </div>
+            <div class="doctor-summary-stats" id="doctorSummaryStats"></div>
+            <div class="doctor-actions">
+              <button class="btn btn-primary" id="btnRunAllAutoFixes">
+                Apply All Recommended One-Click AI Fixes
+              </button>
+            </div>
+          </div>
+          <div class="doctor-issues-list" id="doctorIssuesList"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Sidebar: Selected Element Live Inspector -->
+    <aside class="inspector-panel">
+      <div class="section-header">
+        <span>SELECTED ELEMENT INSPECTOR</span>
+      </div>
+      <div class="inspector-body" id="inspectorBody">
+        <div class="empty-state">
+          Click any Parking Gate, Runway, or Hold-Short node on the 2D Airport Map (or row in the table) to inspect and edit its AI properties.
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top:auto;">
+        <span>BINARY BGL PRESERVATION SUMMARY</span>
+      </div>
+      <div class="preservation-box" id="preservationBox">
+        <div class="pres-row"><span>Format Engine:</span> <strong id="presFormat">--</strong></div>
+        <div class="pres-row"><span>Airport Record Size:</span> <strong id="presRecordSize">--</strong></div>
+        <div class="pres-row"><span>3D Objects / Aprons / Lines:</span> <strong class="text-success">100% Preserved</strong></div>
+        <div class="pres-subrecords" id="presSubrecords"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- First-Run Setup & Mandatory Risk Disclaimer Modal -->
+  <div class="modal-backdrop hidden" id="firstRunModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="brand">
+          <div class="brand-badge">AFCAD</div>
+          <div>
+            <div class="brand-title">AFCADITOR <span class="version-pill">FIRST USE SETUP</span></div>
+            <div class="brand-subtitle">MSFS 2024 &amp; 2020 Direct Binary BGL AFCAD &amp; AI Traffic Editor</div>
+          </div>
+        </div>
+        <button class="modal-close-btn hidden" id="btnModalClose" title="Close dialog">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Section 1: Disclaimer & Terms of Use -->
+        <div class="disclaimer-card">
+          <div class="disclaimer-header">
+            <span class="warning-icon">⚠️</span>
+            <div>
+              <div class="disclaimer-title">IMPORTANT NOTICE &amp; RISK ACCEPTANCE</div>
+              <div class="disclaimer-subtitle">Please review carefully before proceeding</div>
+            </div>
+          </div>
+
+          <div class="disclaimer-content">
+            <div class="disclaimer-clause">
+              <span class="clause-tag tag-restriction">PERSONAL USE ONLY</span>
+              <p>
+                AFCADITOR is designed for <strong>personal, private simulation use only</strong>. Because this tool allows you to modify third-party airport scenery files (including payware and freeware add-ons), <strong>YOU ARE STRICTLY PROHIBITED FROM RE-PUBLISHING, REPACKAGING, OR REDISTRIBUTING MODIFIED SCENERIES OR BGL FILES</strong> in any form or on any platform (e.g. Flightsim.to, Simmarket, Discord, forums, or cloud shares). Modifying and redistributing third-party assets violates intellectual property rights and End User License Agreements (EULA).
+              </p>
+            </div>
+
+            <div class="disclaimer-clause">
+              <span class="clause-tag tag-risk">RISK ACCEPTANCE &amp; BACKUPS</span>
+              <p>
+                AFCADITOR performs direct in-place binary modifications on compiled scenery BGL containers. While the engine automatically creates safety backups (<code>.afcaditor.bak</code>) before modifying any file and provides one-click restoration, modifying flight simulator binary files carries inherent risks of scenery visual anomalies or simulator instability. By proceeding, you acknowledge and accept these risks and assume sole responsibility for changes made to your flight simulator files.
+              </p>
+            </div>
+          </div>
+
+          <div class="disclaimer-checkbox-container">
+            <label class="disclaimer-checkbox-label" for="chkAcceptTerms">
+              <input type="checkbox" id="chkAcceptTerms" />
+              <span>
+                <strong>I accept the risks of modifying binary scenery files. I confirm that AFCADITOR is for my personal use only, and I agree NOT to re-publish or distribute modified 3rd-party sceneries.</strong>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Section 2: Community Folder Setup -->
+        <div class="setup-folder-card">
+          <div class="setup-folder-header">
+            <span class="folder-icon">📁</span>
+            <div>
+              <div class="setup-folder-title">MSFS COMMUNITY FOLDER SETUP</div>
+              <div class="setup-folder-subtitle">Point AFCADITOR to your addon scenery folder to scan for modded airports</div>
+            </div>
+          </div>
+
+          <div class="detection-status-banner" id="detectionStatusBanner">
+            <span class="status-indicator" id="detectionStatusIndicator">●</span>
+            <span id="detectionStatusText">Detecting MSFS Community folder...</span>
+          </div>
+
+          <div class="folder-input-container">
+            <label class="folder-input-label" for="modalCommunityFolderInput">Community Folder Path:</label>
+            <div class="folder-input-row">
+              <input type="text" id="modalCommunityFolderInput" class="input-text" placeholder="e.g. C:\Users\...\Community or D:\MSFS\Community" />
+              <button class="btn btn-secondary" id="btnModalBrowseFolder" title="Open native Windows Folder Picker">
+                📁 Browse...
+              </button>
+            </div>
+            <div class="folder-options-row">
+              <button class="btn btn-xs btn-outline" id="btnModalUseSamples" title="Use bundled sample airports for instant offline demo">
+                📂 Try Bundled Sample Scenery (Demo Mode)
+              </button>
+              <span class="folder-hint">Supports direct folders and MSFS Addon Linker junction links.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-status-msg" id="modalStatusMsg">Please accept the terms and select your Community folder to continue.</div>
+        <button class="btn btn-primary btn-lg" id="btnAcceptFirstRun" disabled>
+          Accept Terms &amp; Launch AFCADITOR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
